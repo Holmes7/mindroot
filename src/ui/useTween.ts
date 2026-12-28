@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { LayoutResult } from '../core/layout'
 import type { Box, MapDoc } from '../core/types'
 
@@ -14,7 +14,7 @@ export function useTweenedBoxes(layout: LayoutResult, doc: MapDoc, animate: bool
   const raf = useRef(0)
   const first = useRef(true)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     cancelAnimationFrame(raf.current)
     const to = layout.boxes
     const from = current.current
