@@ -454,6 +454,23 @@ kbd {
   -webkit-app-region: no-drag;
 }
 
+/* ---------- Notes peek (hover a notes badge) ---------- */
+.notes-peek {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  width: max-content; /* .world is zero-width: without this, shrink-to-fit collapses the box to one character per row */
+  max-width: 360px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 10px 12px;
+  box-shadow: var(--node-shadow);
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: default;
+}
+
 /* ---------- Markdown notes ---------- */
 .notes-md {
   font-size: 13px;

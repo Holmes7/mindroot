@@ -28,9 +28,11 @@ export interface NodeViewProps {
   dropInto: boolean
   dragging: boolean
   connecting: boolean
+  /** Drives the hover peek in Canvas: the id while the pointer rests on the notes badge, null when it leaves. */
+  onNotesHover?: (id: string | null) => void
 }
 
-function NodeViewImpl({ node, box, m, vis, side, selected, editing, dim, soft, stepHidden, level, peer, match, dropInto, dragging, connecting }: NodeViewProps) {
+function NodeViewImpl({ node, box, m, vis, side, selected, editing, dim, soft, stepHidden, level, peer, match, dropInto, dragging, connecting, onNotesHover }: NodeViewProps) {
   const plain = !vis.fill && !vis.stroke
   const style: CSSProperties = {
     transform: `translate(${box.x}px, ${box.y}px)`,
@@ -82,7 +84,15 @@ function NodeViewImpl({ node, box, m, vis, side, selected, editing, dim, soft, s
         {m.badgeW > 0 && (
           <span style={{ width: m.badgeW, flex: 'none', display: 'flex', gap: 2, justifyContent: 'flex-end', alignItems: 'flex-start', height: m.lineH, paddingTop: (m.lineH - 14) / 2 }}>
             {node.notes?.trim() && (
-              <span data-badge="notes" title="Has notes" style={badge}><NotebookText size={13} /></span>
+              <span
+                data-badge="notes"
+                title="Has notes"
+                style={badge}
+                onMouseEnter={() => onNotesHover?.(node.id)}
+                onMouseLeave={() => onNotesHover?.(null)}
+              >
+                <NotebookText size={13} />
+              </span>
             )}
             {node.link && (
               <span data-badge="link" title={node.link} style={badge}><Link2 size={13} /></span>

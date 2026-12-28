@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DASH, edgePath, hitRelation, relationPath } from '../core/edges'
 import { hitTest, type LayoutResult } from '../core/layout'
+import { peekBox, peekSide } from '../core/peek'
 import { tagFilterState } from '../core/tags'
 import { attachFloat, moveFloat, subtreeIds, movable, updateRelation } from '../core/tree'
 import type { Box, MapDoc } from '../core/types'
@@ -16,6 +17,7 @@ import { usePresence } from '../state/presence'
 import { usePresent } from '../state/present'
 import { GroupBoxes, SummaryBraces } from './GroupView'
 import { NodeView } from './NodeView'
+import { NotesView } from './NotesView'
 import { useTweenedBoxes } from './useTween'
 
 type Drop = { kind: 'into'; id: string } | { kind: 'before' | 'after'; id: string }
@@ -95,6 +97,9 @@ const EdgeView = memo(function EdgeView({ d, color, width, hot }: { d: string; c
   return <path d={d} stroke={color} strokeWidth={hot ? width + 1 : width} opacity={hot ? 1 : 0.82} />
 })
 
+/** The peek needs a pointer that can hover; on touch the badge tap opens the inspector instead. */
+const canHover = typeof matchMedia === 'undefined' || !matchMedia('(hover: none)').matches
+
 interface Props {
   doc: MapDoc
   layout: LayoutResult
@@ -120,6 +125,38 @@ export function Canvas({ doc, layout, onContext }: Props) {
   const selRef = useRef(selection)
   selRef.current = selection
 
+  // ---- notes peek: rest the pointer on a notes badge to read the note in place ----
+  const [hoverBadge, setHoverBadge] = useState<string | null>(null)
+  const [peekId, setPeekId] = useState<string | null>(null)
+  const [peekSize, setPeekSize] = useState<{ id: string; w: number; h: number } | null>(null)
+  const [peekInside, setPeekInside] = useState(false)
+  const peekRef = useRef<HTMLDivElement | null>(null)
+  // a hovered badge only counts while its node is on the canvas and the device can hover
+  const hoverActive = canHover && hoverBadge && layout.boxes[hoverBadge] ? hoverBadge : null
+
+  // show after a 400 ms rest; hide 150 ms after the pointer leaves both the badge and the peek
+  useEffect(() => {
+    if (hoverActive === peekId) return
+    if (hoverActive) {
+      const t = setTimeout(() => setPeekId(hoverActive), 400)
+      return () => clearTimeout(t)
+    }
+    if (peekId && !peekInside) {
+      const t = setTimeout(() => setPeekId(null), 150)
+      return () => clearTimeout(t)
+    }
+  }, [hoverActive, peekId, peekInside])
+
+  // the note renders async (markdown/KaTeX): measure it live so the box follows its true size
+  useEffect(() => {
+    if (!peekId) return
+    const el = peekRef.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setPeekSize({ id: peekId, w: el.offsetWidth, h: el.offsetHeight }))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [peekId])
+
   const vctx = useMemo(() => makeVisualContext(doc, layout, dark), [doc, layout, dark])
   const visuals = useMemo(() => {
     const out: Record<string, ReturnType<typeof nodeVisual>> = {}
@@ -143,6 +180,7 @@ export function Canvas({ doc, layout, onContext }: Props) {
     if (!el) return
     const onWheel = (e: WheelEvent) => {
       if (inTextField(e.target) && (e.target as HTMLElement).closest('.node-edit')) return
+      if ((e.target as HTMLElement).closest('.notes-peek')) return // the peek scrolls its own content
       e.preventDefault()
       const r = el.getBoundingClientRect()
       const cx = e.clientX - r.left
@@ -405,6 +443,18 @@ export function Canvas({ doc, layout, onContext }: Props) {
       : { left: b.x, top: before ? b.y - 8 : b.y + b.h + 4, width: b.w, height: 4 }
   })()
 
+  // read-only note peek box; hidden (at the node's box) until its real size is measured
+  const peek = (() => {
+    if (!peekId || !layout.boxes[peekId]) return null
+    const notes = doc.nodes[peekId]?.notes
+    if (!notes?.trim()) return null
+    const sized = peekSize?.id === peekId ? peekSize : null
+    const box = sized
+      ? peekBox(renderBox(peekId), peekSide(layout.attach[peekId]), sized, view, { x0: view.insetLeft, y0: 0, x1: view.w - view.insetRight, y1: view.h })
+      : renderBox(peekId)
+    return { id: peekId, notes, vis: visuals[peekId], box, hidden: !sized }
+  })()
+
   const bg = doc.bg
   let gap = 28 * view.k
   while (gap < 14) gap *= 2 // keep the pattern calm when zoomed far out
@@ -436,6 +486,7 @@ export function Canvas({ doc, layout, onContext }: Props) {
       onClick={onClick}
       onDoubleClick={onDoubleClick}
       onContextMenu={onContextMenu}
+      onMouseLeave={() => setHoverBadge(null)}
     >
       <div className="world" role="presentation" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
         <GroupBoxes doc={doc} layout={layout} dark={dark} shown={shown} />
@@ -495,6 +546,7 @@ export function Canvas({ doc, layout, onContext }: Props) {
             dropInto={drag?.drop?.kind === 'into' && drag.drop.id === id}
             dragging={!!drag && drag.skip.has(id)}
             connecting={!!connectFrom && connectFrom !== id}
+            onNotesHover={setHoverBadge}
           />
         ))}
         {dropIndicator && <div className="drop-line" style={dropIndicator} />}
@@ -527,6 +579,29 @@ export function Canvas({ doc, layout, onContext }: Props) {
             />
           )
         })()}
+        {peek && (
+          <div
+            key={peek.id}
+            ref={peekRef}
+            className="notes-peek"
+            style={{
+              left: peek.box.x,
+              top: peek.box.y,
+              zIndex: 6,
+              visibility: peek.hidden ? 'hidden' : undefined,
+              borderRadius: peek.vis.radius,
+              color: peek.vis.text,
+              border: peek.vis.stroke ? `${peek.vis.strokeWidth}px solid ${peek.vis.stroke}` : undefined,
+              background: peek.vis.gradient ? `linear-gradient(135deg, ${peek.vis.gradient[0]}, ${peek.vis.gradient[1]})` : (peek.vis.fill ?? undefined),
+            }}
+            onMouseEnter={() => setPeekInside(true)}
+            onMouseLeave={() => setPeekInside(false)}
+            onPointerDown={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+          >
+            <NotesView md={peek.notes} />
+          </div>
+        )}
       </div>
       {marquee && (
         <div
