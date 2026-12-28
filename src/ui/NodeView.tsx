@@ -47,7 +47,7 @@ function NodeViewImpl({ node, box, m, vis, side, selected, editing, dim, soft, s
   const cls = ['node', plain && 'plain', selected && 'selected', dim && 'dim', soft && 'soft', stepHidden && 'step-hidden', match && 'match', dropInto && 'drop-into', dragging && 'dragging', connecting && 'connect-target']
     .filter(Boolean)
     .join(' ')
-  const textW = box.w - m.padX * 2 - m.iconW - m.badgeW
+  const textW = m.w - m.padX * 2 - m.iconW - m.badgeW
 
   return (
     <div
