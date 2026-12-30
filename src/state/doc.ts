@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import { projectDoc } from '../core/focus'
 import { computeLayout, type LayoutResult } from '../core/layout'
 import * as T from '../core/tree'
-import type { MapDoc } from '../core/types'
+import type { MapDoc, MindNode } from '../core/types'
 
 const HISTORY_LIMIT = 300
 const COALESCE_MS = 1500
@@ -58,7 +58,20 @@ export const activeFocus = (s: Pick<DocState, 'doc' | 'focusId'>): string | null
 
 function relayout(doc: MapDoc, draft: DocState['draft']): LayoutResult {
   const f = get().focusId
-  return computeLayout(projectDoc(doc, f && doc.nodes[f] ? f : null), { draft: draft ?? undefined })
+  return computeLayout(projectDoc(doc, f && doc.nodes[f] ? f : null), {
+    draft: draft ?? undefined,
+    badgesPerNode: (n) => badgeCounters.reduce((sum, count) => sum + count(n), 0),
+  })
+}
+
+/** Plugins count their own badges per node; the layout keeps room for them beside the text. */
+const badgeCounters: ((n: MindNode) => number)[] = []
+export function registerBadgeCounter(count: (n: MindNode) => number): () => void {
+  badgeCounters.push(count)
+  return () => {
+    const i = badgeCounters.indexOf(count)
+    if (i >= 0) badgeCounters.splice(i, 1)
+  }
 }
 
 /** Recompute the layout of the open map (after fonts load, or the focus changes). */

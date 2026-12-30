@@ -131,12 +131,16 @@ export interface NewMapAction {
 export interface NodeBadge {
   /** Unique inside the plugin. */
   id: string
+  /** Tooltip on the badge, like "Has notes". */
+  title?: string
   /**
    * What to draw on this idea, or nothing. `side` is the direction this idea's children grow,
    * the side the collapse button sits on, so a marker can point at them. Runs inside the
    * node's render: keep it small and cheap.
    */
   render(node: MindNode, side: Direction): ReactNode | null
+  /** True on the ideas you mark: the app keeps room for the badge beside the text. Without it the badge can cover the end of the text. */
+  when?(node: MindNode): boolean
 }
 
 export type AppEvent =

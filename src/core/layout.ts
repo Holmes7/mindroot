@@ -1,6 +1,6 @@
 import { fontStack, measureNode, type NodeMetrics } from './measure'
 import { floatIds, visibleChildren } from './tree'
-import type { Box, Direction, MapDoc } from './types'
+import type { Box, Direction, MapDoc, MindNode } from './types'
 
 export type Attach = Direction | 'radial'
 
@@ -33,6 +33,8 @@ export interface LayoutOptions {
   rootDepth?: number
   /** Internal: do not lay out floating subtrees (used while laying out one of them). */
   skipFloats?: boolean
+  /** How many plugin badges sit on this node; their room is kept beside the text. */
+  badgesPerNode?: (n: MindNode) => number
 }
 
 const GROUP_PAD = 12
@@ -57,7 +59,7 @@ export function computeLayout(doc: MapDoc, opts: LayoutOptions = {}): LayoutResu
     const n = doc.nodes[id]
     depth[id] = d
     order.push(id)
-    metrics[id] = measureNode(n, d, opts.draft?.id === id ? opts.draft.text : undefined, family)
+    metrics[id] = measureNode(n, d, opts.draft?.id === id ? opts.draft.text : undefined, family, opts.badgesPerNode?.(n) ?? 0)
     for (const c of visibleChildren(doc, id)) visit(c, d + 1)
   }
   visit(doc.root, opts.rootDepth ?? 0)
@@ -90,7 +92,7 @@ export function computeLayout(doc: MapDoc, opts: LayoutOptions = {}): LayoutResu
       const pos = doc.nodes[f].pos
       if (!pos) continue
       // Lay the floating subtree out as if it were its own map (same layout kind), then move it into place.
-      const sub = computeLayout({ ...doc, root: f }, { draft: opts.draft, rootDepth: 1, skipFloats: true })
+      const sub = computeLayout({ ...doc, root: f }, { draft: opts.draft, rootDepth: 1, skipFloats: true, badgesPerNode: opts.badgesPerNode })
       const move = (b: Box): Box => ({ ...b, x: b.x + pos.x, y: b.y + pos.y })
       for (const id of sub.order) {
         boxes[id] = move(sub.boxes[id])

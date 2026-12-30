@@ -1,4 +1,4 @@
-import { Fragment, memo, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { memo, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { ArrowUpRight, Hash, Link2, Minus, NotebookText, SquareCheckBig } from 'lucide-react'
 import { PLACEHOLDER, type NodeMetrics } from '../core/measure'
 import type { Box, MindNode } from '../core/types'
@@ -98,19 +98,12 @@ function NodeViewImpl({ node, box, m, vis, side, selected, editing, dim, soft, s
             {node.tags?.length ? (
               <span data-badge="tags" title={node.tags.map((t) => `#${t}`).join(' ')} style={badge}><Hash size={13} /></span>
             ) : null}
+            {pluginBadges.map((b) => (
+              <span key={b.id} data-badge={b.id} title={b.title} style={badge}>{b.render(node, side)}</span>
+            ))}
           </span>
         )}
       </div>
-      {pluginBadges.length > 0 && (
-        <div
-          data-plugin-badges=""
-          style={{ position: 'absolute', top: 0, right: 0, display: 'flex', gap: 2, transform: 'translate(50%, -50%)', pointerEvents: 'none' }}
-        >
-          {pluginBadges.map((b) => (
-            <Fragment key={b.id}>{b.render(node, side)}</Fragment>
-          ))}
-        </div>
-      )}
       {node.image && (
         <img
           src={node.image.src}

@@ -123,7 +123,7 @@ Version 4 adds what plugins that work on one idea need: a small marker on each i
 
 | API | What it does |
 |---|---|
-| `ctx.nodeBadges.register({ id, render(node, side) })` | Draw a small marker on every idea. The markers sit in a row at the idea's top-right corner, outside the text, and scale with the map like the other node markers. `side` is the direction this idea's children grow, so a marker can point at them. Return `null` for ideas you do not mark. Runs inside the node's render: keep it small and cheap. |
+| `ctx.nodeBadges.register({ id, title, when, render(node, side) })` | Draw a small marker on ideas, in the row with the app's own badges (notes, link…) at the end of the idea's first line. Give `when(node)` for the ideas you mark: the app keeps room for the badge, so it never covers the text. Clicking a badge selects the idea and opens the Inspector, like the app's own badges. `title` is the tooltip. `side` is the direction this idea's children grow. Return `null` for ideas you do not mark. Runs inside the node's render: keep it small and cheap. |
 
 ### Plugin gallery
 

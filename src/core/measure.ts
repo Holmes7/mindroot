@@ -138,14 +138,14 @@ export function badgeCount(n: MindNode): number {
   return (n.notes?.trim() ? 1 : 0) + (n.link ? 1 : 0) + (n.checklist?.length ? 1 : 0) + (n.tags?.length ? 1 : 0) + (n.mapLink ? 1 : 0)
 }
 
-/** `textOverride` lets the editor measure the live draft while typing. */
-export function measureNode(n: MindNode, depth: number, textOverride?: string, family: string = FONT_FAMILY): NodeMetrics {
+/** `textOverride` lets the editor measure the live draft while typing. `extraBadges` is the badge space a plugin asks for. */
+export function measureNode(n: MindNode, depth: number, textOverride?: string, family: string = FONT_FAMILY, extraBadges = 0): NodeMetrics {
   const st = depthStyle(depth)
   const font = `${st.weight} ${st.size}px ${family}`
   const lineH = Math.round(st.size * 1.4)
   const padX = n.shape === 'plain' ? Math.min(st.padX, 6) : st.padX
   const iconW = n.icon ? st.size + 8 : 0
-  const badges = badgeCount(n)
+  const badges = badgeCount(n) + extraBadges
   const badgeW = badges ? badges * 18 + 4 : 0
   const raw = textOverride ?? n.text
   const text = raw === '' ? PLACEHOLDER : raw

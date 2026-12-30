@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import { mergeDocs } from '../sync/merge'
 import { isTauri } from '../io/env'
 import { store } from '../io/storage'
-import { applyRemoteDoc, commit, markSaved, replaceDoc, undoHandlers, useDoc } from '../state/doc'
+import { applyRemoteDoc, commit, markSaved, registerBadgeCounter, replaceDoc, undoHandlers, useDoc } from '../state/doc'
 import { createFromOutline, refreshLibrary } from '../state/library'
 import { flushSave, pauseSaves, saveListeners } from '../state/persist'
 import { askConfirm, askPrompt, goTo, toast, ui } from '../state/ui'
@@ -190,7 +190,8 @@ function createContext(plugin: Plugin, l: Loaded, isBuiltin: boolean): PluginCon
       register(badge) {
         const entry = { ...badge, id: `${pid}:${badge.id}`, pluginId: pid }
         set((s) => ({ nodeBadges: [...s.nodeBadges.filter((x) => x.id !== entry.id), entry] }))
-        return track(l, { dispose: () => set((s) => ({ nodeBadges: s.nodeBadges.filter((x) => x.id !== entry.id) })) })
+        const offCounter = registerBadgeCounter((n) => (badge.when?.(n) ? 1 : 0))
+        return track(l, { dispose: () => { offCounter(); set((s) => ({ nodeBadges: s.nodeBadges.filter((x) => x.id !== entry.id) })) } })
       },
     },
     docs: {

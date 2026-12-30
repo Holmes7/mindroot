@@ -60,6 +60,23 @@ describe('plugin host', () => {
     expect(useRegistry.getState().nodeBadges).toHaveLength(0)
   })
 
+  it('a badge with when(node) keeps room in the idea width, and gives it back when the plugin is off', async () => {
+    const { createDoc } = await import('../src/core/tree')
+    const { closeDoc, layoutNow, openDoc, useDoc } = await import('../src/state/doc')
+    openDoc(createDoc('Root'))
+    const root = useDoc.getState().doc!.root
+    const badgeW = () => useDoc.getState().layout!.metrics[root].badgeW
+    layoutNow()
+    expect(badgeW()).toBe(0)
+    await startPlugins([{ builtin: true, plugin: plugin('t.bwid', (ctx) => void ctx.nodeBadges.register({ id: 'b', render: () => null, when: () => true })) }])
+    layoutNow()
+    expect(badgeW()).toBe(22)
+    await setPluginEnabled('t.bwid', false)
+    layoutNow()
+    expect(badgeW()).toBe(0)
+    closeDoc()
+  })
+
   it('turning a plugin off removes everything it added and calls deactivate', async () => {
     const off = vi.fn()
     const handler = vi.fn()
