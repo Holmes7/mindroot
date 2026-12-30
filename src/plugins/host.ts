@@ -8,7 +8,7 @@ import { createFromOutline, refreshLibrary } from '../state/library'
 import { flushSave, pauseSaves, saveListeners } from '../state/persist'
 import { askConfirm, askPrompt, goTo, toast, ui } from '../state/ui'
 import type { Command } from '../ui/commands'
-import type { AppEvent, Disposable, ExporterSpec, ImporterSpec, NewMapAction, NetRequest, NetResponse, Plugin, PluginContext, PluginManifest, SettingsPanel, StatusItem } from './types'
+import type { AppEvent, Disposable, ExporterSpec, ImporterSpec, NewMapAction, NetRequest, NetResponse, NodeSection, Plugin, PluginContext, PluginManifest, SettingsPanel, StatusItem } from './types'
 
 export interface PluginRecord {
   manifest: PluginManifest
@@ -28,10 +28,12 @@ interface RegistryState {
   exporters: Contributed<ExporterSpec>[]
   /** Buttons that plugins add to the "new map" area of the dashboard. */
   newMap: Contributed<NewMapAction>[]
+  /** Sections that plugins add to the node tab of the Inspector. */
+  nodeSections: Contributed<NodeSection>[]
   ready: boolean
 }
 
-export const useRegistry = create<RegistryState>(() => ({ plugins: [], commands: [], status: [], panels: [], importers: [], exporters: [], newMap: [], ready: false }))
+export const useRegistry = create<RegistryState>(() => ({ plugins: [], commands: [], status: [], panels: [], importers: [], exporters: [], newMap: [], nodeSections: [], ready: false }))
 const set = useRegistry.setState
 
 interface Loaded {
@@ -182,6 +184,13 @@ function createContext(plugin: Plugin, l: Loaded, isBuiltin: boolean): PluginCon
         const entry = { ...action, id: `${pid}:${action.id}`, pluginId: pid, run: () => void Promise.resolve(action.run()).catch((e) => toast(`${m.name}: ${e instanceof Error ? e.message : e}`, 'error')) }
         set((s) => ({ newMap: [...s.newMap.filter((x) => x.id !== entry.id), entry] }))
         return track(l, { dispose: () => set((s) => ({ newMap: s.newMap.filter((x) => x.id !== entry.id) })) })
+      },
+    },
+    nodeSections: {
+      register(section) {
+        const entry = { ...section, id: `${pid}:${section.id}`, pluginId: pid }
+        set((s) => ({ nodeSections: [...s.nodeSections.filter((x) => x.id !== entry.id), entry] }))
+        return track(l, { dispose: () => set((s) => ({ nodeSections: s.nodeSections.filter((x) => x.id !== entry.id) })) })
       },
     },
     docs: {

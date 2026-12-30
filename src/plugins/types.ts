@@ -1,6 +1,6 @@
 import type * as ReactNS from 'react'
 import type { ReactNode } from 'react'
-import type { MapDoc } from '../core/types'
+import type { MapDoc, MindNode } from '../core/types'
 
 export interface ImporterSpec {
   /** Unique inside the plugin. */
@@ -34,7 +34,7 @@ export interface NetResponse {
 }
 
 /**
- * The Mindroot plugin API (version 3; version 1 and 2 plugins still load).
+ * The Mindroot plugin API (version 4; version 1, 2 and 3 plugins still load).
  *
  * A plugin is an object with a manifest and an `activate(ctx)` function. Everything a plugin
  * adds (commands, status chips, settings panels, event listeners) is registered through `ctx`
@@ -43,9 +43,9 @@ export interface NetResponse {
  * Built-in plugins (like Git sync) use exactly this API. Plugins installed in the plugins
  * folder get the same `ctx`.
  */
-export const PLUGIN_API_VERSION = 3
+export const PLUGIN_API_VERSION = 4
 /** Plugins written for these API versions still load (the API only grows). */
-export const SUPPORTED_API_VERSIONS: readonly number[] = [1, 2, 3]
+export const SUPPORTED_API_VERSIONS: readonly number[] = [1, 2, 3, 4]
 
 /** `native` = app Rust commands, `net` = HTTP requests, `secrets` = the secret store of the app. */
 export type PluginPermission = 'native' | 'net' | 'secrets'
@@ -127,6 +127,15 @@ export interface NewMapAction {
   run(): void | Promise<void>
 }
 
+/** (API 4) A section of the node tab in the Inspector, the side panel of the editor. */
+export interface NodeSection {
+  /** Unique inside the plugin. */
+  id: string
+  title: string
+  /** Drawn with `ctx.react`. `node` is the primary selected idea; `selection` holds every selected id. */
+  render(node: MindNode, selection: string[]): ReactNode
+}
+
 export type AppEvent =
   /** All plugins are loaded. */
   | 'app:ready'
@@ -166,6 +175,8 @@ export interface PluginContext {
   }
   /** (API 3) Add a button to the "new map" area of the dashboard. */
   newMap: { register(action: NewMapAction): Disposable }
+  /** (API 4) Add a section to the node tab of the Inspector, the side panel of the editor. */
+  nodeSections: { register(section: NodeSection): Disposable }
   docs: {
     /** Id of the map open in the editor, or null. */
     openId(): string | null

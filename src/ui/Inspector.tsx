@@ -7,6 +7,7 @@ import type { MindNode, Relation, ShapeKind } from '../core/types'
 import { openExternal, pickFile, readImage } from '../io/files'
 import { commit, floatSelection, groupSelection, primary, setConnectFrom, summarizeSelection, useDoc } from '../state/doc'
 import { toast, useUi } from '../state/ui'
+import { useRegistry } from '../plugins/host'
 import { BGS, EDGES, LAYOUTS, setBg, setDirection, setEdge, setFont, setLayout, setMapTheme } from './commands'
 import { FONT_CHOICES } from '../core/measure'
 import type { FontId } from '../core/types'
@@ -130,6 +131,7 @@ function TagEditor({ ids, tags }: { ids: string[]; tags: string[] }) {
 function NodePanel({ node }: { node: MindNode }) {
   const doc = useDoc((s) => s.doc)!
   const selection = useDoc((s) => s.selection)
+  const sections = useRegistry((s) => s.nodeSections)
   const dark = useUi((s) => s.dark)
   const theme = resolveTheme(doc)
   const palette = dark ? theme.dark : theme.light
@@ -372,6 +374,9 @@ function NodePanel({ node }: { node: MindNode }) {
           </ul>
         )}
       </Section>
+      {sections.map((s) => (
+        <Section key={s.id} title={s.title}>{s.render(node, selection)}</Section>
+      ))}
     </>
   )
 }

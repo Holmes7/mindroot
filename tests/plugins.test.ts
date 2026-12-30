@@ -12,7 +12,7 @@ function plugin(id: string, activate: (ctx: PluginContext) => void | Promise<voi
 
 beforeEach(() => {
   localStorage.clear()
-  useRegistry.setState({ plugins: [], commands: [], status: [], panels: [], importers: [], exporters: [], ready: false })
+  useRegistry.setState({ plugins: [], commands: [], status: [], panels: [], importers: [], exporters: [], nodeSections: [], ready: false })
 })
 
 describe('plugin host', () => {
@@ -39,6 +39,19 @@ describe('plugin host', () => {
     expect(cmd.group).toBe('T.ONE')
     cmd.run()
     expect(run).toHaveBeenCalled()
+  })
+
+  it('collects the Inspector sections that plugins add and removes them when the plugin is off', async () => {
+    const render = vi.fn(() => null)
+    await startPlugins([{ builtin: true, plugin: plugin('t.sect', (ctx) => void ctx.nodeSections.register({ id: 'rec', title: 'Recall', render })) }])
+    const r = useRegistry.getState()
+    expect(r.nodeSections.map((s) => s.id)).toEqual(['t.sect:rec'])
+    const { createDoc } = await import('../src/core/tree')
+    const doc = createDoc('Root')
+    r.nodeSections[0]!.render(doc.nodes[doc.root], [doc.root])
+    expect(render).toHaveBeenCalledWith(doc.nodes[doc.root], [doc.root])
+    await setPluginEnabled('t.sect', false)
+    expect(useRegistry.getState().nodeSections).toHaveLength(0)
   })
 
   it('turning a plugin off removes everything it added and calls deactivate', async () => {
@@ -291,9 +304,9 @@ describe('plugin API v2', () => {
     expect(ctx.docs.selection()).toEqual([d.root])
   })
 
-  it('manifest accepts api 1, 2 and 3, refuses others, and keeps net and secrets permissions', () => {
-    for (const api of [1, 2, 3]) expect(validateManifest({ id: 'a.b', name: 'x', version: '1', api })).toMatchObject({ id: 'a.b' })
-    expect(validateManifest({ id: 'a.b', name: 'x', version: '1', api: 4 })).toMatch(/API/)
+  it('manifest accepts api 1 to 4, refuses others, and keeps net and secrets permissions', () => {
+    for (const api of [1, 2, 3, 4]) expect(validateManifest({ id: 'a.b', name: 'x', version: '1', api })).toMatchObject({ id: 'a.b' })
+    expect(validateManifest({ id: 'a.b', name: 'x', version: '1', api: 5 })).toMatch(/API/)
     expect(validateManifest({ id: 'a.b', name: 'x', version: '1', permissions: ['native', 'net', 'secrets', 'root'] })).toMatchObject({
       permissions: ['native', 'net', 'secrets'],
     })
@@ -364,7 +377,7 @@ describe('forgetting a plugin’s enabled state', () => {
     await setPluginEnabled('t.keep', true)
     await setPluginEnabled('t.forget', true)
     await forgetPluginEnabled('t.forget')
-    useRegistry.setState({ plugins: [], commands: [], status: [], panels: [], importers: [], exporters: [], ready: false })
+    useRegistry.setState({ plugins: [], commands: [], status: [], panels: [], importers: [], exporters: [], nodeSections: [], ready: false })
     await startPlugins(mk())
     const state = (id: string) => useRegistry.getState().plugins.find((p) => p.manifest.id === id)!.state
     expect(state('t.forget')).toBe('disabled')
