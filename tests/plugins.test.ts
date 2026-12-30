@@ -12,7 +12,7 @@ function plugin(id: string, activate: (ctx: PluginContext) => void | Promise<voi
 
 beforeEach(() => {
   localStorage.clear()
-  useRegistry.setState({ plugins: [], commands: [], status: [], panels: [], importers: [], exporters: [], ready: false })
+  useRegistry.setState({ plugins: [], commands: [], status: [], panels: [], importers: [], exporters: [], newMap: [], nodeBadges: [], ready: false })
 })
 
 describe('plugin host', () => {
@@ -39,6 +39,25 @@ describe('plugin host', () => {
     expect(cmd.group).toBe('T.ONE')
     cmd.run()
     expect(run).toHaveBeenCalled()
+  })
+
+  it('collects node badges and calls render with the node and its children side', async () => {
+    const render = vi.fn(() => null)
+    await startPlugins([
+      {
+        builtin: true,
+        plugin: plugin('t.badge', (ctx) => {
+          ctx.nodeBadges.register({ id: 'dot', render })
+        }),
+      },
+    ])
+    const r = useRegistry.getState()
+    expect(r.nodeBadges.map((b) => b.id)).toEqual(['t.badge:dot'])
+    const node = { id: 'n1', parentId: null, children: [], text: 'x' }
+    r.nodeBadges[0]!.render(node, 'right')
+    expect(render).toHaveBeenCalledWith(node, 'right')
+    await setPluginEnabled('t.badge', false)
+    expect(useRegistry.getState().nodeBadges).toHaveLength(0)
   })
 
   it('turning a plugin off removes everything it added and calls deactivate', async () => {
@@ -291,9 +310,9 @@ describe('plugin API v2', () => {
     expect(ctx.docs.selection()).toEqual([d.root])
   })
 
-  it('manifest accepts api 1, 2 and 3, refuses others, and keeps net and secrets permissions', () => {
-    for (const api of [1, 2, 3]) expect(validateManifest({ id: 'a.b', name: 'x', version: '1', api })).toMatchObject({ id: 'a.b' })
-    expect(validateManifest({ id: 'a.b', name: 'x', version: '1', api: 4 })).toMatch(/API/)
+  it('manifest accepts api 1 to 4, refuses others, and keeps net and secrets permissions', () => {
+    for (const api of [1, 2, 3, 4]) expect(validateManifest({ id: 'a.b', name: 'x', version: '1', api })).toMatchObject({ id: 'a.b' })
+    expect(validateManifest({ id: 'a.b', name: 'x', version: '1', api: 5 })).toMatch(/API/)
     expect(validateManifest({ id: 'a.b', name: 'x', version: '1', permissions: ['native', 'net', 'secrets', 'root'] })).toMatchObject({
       permissions: ['native', 'net', 'secrets'],
     })

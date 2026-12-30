@@ -117,6 +117,14 @@ Version 3 adds what "Generate with AI" needs: ask the user for text, make a new 
 | `ctx.library.create(outline, { open })` | Make a new map from a tree `{ text, notes?, children? }`. Returns the id of the map. `open: true` shows it in the editor. At most 2,000 ideas. |
 | `ctx.newMap.register({ id, title, hint, icon, run })` | Add a button beside "Start with a template" on the dashboard. |
 
+## API version 4
+
+Version 4 adds what plugins that work on one idea need: a small marker on each idea. Set `"api": 4` in the manifest when you use this.
+
+| API | What it does |
+|---|---|
+| `ctx.nodeBadges.register({ id, render(node, side) })` | Draw a small marker on every idea. The markers sit in a row at the idea's top-right corner, outside the text, and scale with the map like the other node markers. `side` is the direction this idea's children grow, so a marker can point at them. Return `null` for ideas you do not mark. Runs inside the node's render: keep it small and cheap. |
+
 ### Plugin gallery
 
 **Settings → Plugins → Browse plugins** lists plugins from a JSON file (default: `plugins/index.json` in this repository; the address can be changed). Each entry has an id, version, permissions, the zip address and its **SHA-256**. The app downloads the zip over https, checks the SHA-256 before opening it, and refuses a zip whose `manifest.json` has another id than the entry or asks for permissions the list did not show. Plugins install **switched off**; a new plugin, or an update that asks for more permissions, must be switched on again by you.

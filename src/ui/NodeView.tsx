@@ -1,9 +1,10 @@
-import { memo, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, memo, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { ArrowUpRight, Hash, Link2, Minus, NotebookText, SquareCheckBig } from 'lucide-react'
 import { PLACEHOLDER, type NodeMetrics } from '../core/measure'
 import type { Box, MindNode } from '../core/types'
 import { isRtl, type NodeVisual } from '../core/visual'
 import { addChild, addSibling, endEdit, setDraft, useDoc } from '../state/doc'
+import { useRegistry } from '../plugins/host'
 import { NodeIcon } from './icons'
 
 export interface NodeViewProps {
@@ -31,6 +32,7 @@ export interface NodeViewProps {
 }
 
 function NodeViewImpl({ node, box, m, vis, side, selected, editing, dim, soft, stepHidden, level, peer, match, dropInto, dragging, connecting }: NodeViewProps) {
+  const pluginBadges = useRegistry((s) => s.nodeBadges)
   const plain = !vis.fill && !vis.stroke
   const style: CSSProperties = {
     transform: `translate(${box.x}px, ${box.y}px)`,
@@ -99,6 +101,16 @@ function NodeViewImpl({ node, box, m, vis, side, selected, editing, dim, soft, s
           </span>
         )}
       </div>
+      {pluginBadges.length > 0 && (
+        <div
+          data-plugin-badges=""
+          style={{ position: 'absolute', top: 0, right: 0, display: 'flex', gap: 2, transform: 'translate(50%, -50%)', pointerEvents: 'none' }}
+        >
+          {pluginBadges.map((b) => (
+            <Fragment key={b.id}>{b.render(node, side)}</Fragment>
+          ))}
+        </div>
+      )}
       {node.image && (
         <img
           src={node.image.src}
