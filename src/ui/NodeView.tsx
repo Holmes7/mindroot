@@ -98,9 +98,13 @@ function NodeViewImpl({ node, box, m, vis, side, selected, editing, dim, soft, s
             {node.tags?.length ? (
               <span data-badge="tags" title={node.tags.map((t) => `#${t}`).join(' ')} style={badge}><Hash size={13} /></span>
             ) : null}
-            {pluginBadges.map((b) => (
-              <span key={b.id} data-badge={b.id} title={b.title} style={badge}>{b.render(node, side)}</span>
-            ))}
+            {pluginBadges.map((b) => {
+              const el = b.render(node, side)
+              // A null render means "no badge here": skip the span, or its empty 16px still eats the text gap.
+              return el == null ? null : (
+                <span key={b.id} data-badge={b.id} title={b.title} style={badge}>{el}</span>
+              )
+            })}
           </span>
         )}
       </div>

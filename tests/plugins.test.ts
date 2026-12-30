@@ -77,6 +77,38 @@ describe('plugin host', () => {
     closeDoc()
   })
 
+  it('a plugin badge that renders null leaves no empty span in the badge row', async () => {
+    const { act, createElement } = await import('react')
+    const { createRoot } = await import('react-dom/client')
+    const { measureNode } = await import('../src/core/measure')
+    const { createDoc } = await import('../src/core/tree')
+    const { NodeView } = await import('../src/ui/NodeView')
+    ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+    const doc = createDoc('Idea')
+    const node = doc.nodes[doc.root]
+    node.notes = 'has notes' // a built-in badge, so the row is drawn even when the plugin draws nothing
+    const m = measureNode(node, 1)
+    const vis = { accent: '#0891b2', fill: null, stroke: null, strokeWidth: 1, radius: 10, text: '#0f172a', underline: null, edgeWidth: 2 }
+    const container = document.body.appendChild(document.createElement('div'))
+    const root = createRoot(container)
+    const show = (drawn: string | null) => {
+      act(() => {
+        useRegistry.setState({ nodeBadges: [{ id: 't.g:dot', pluginId: 't.g', title: 'Dot', render: () => drawn }] })
+        root.render(createElement(NodeView, { node, box: { x: 0, y: 0, w: m.w, h: m.h }, m, vis, side: 'right', selected: false, editing: false, dim: false, match: false, dropInto: false, dragging: false, connecting: false }))
+      })
+      return container.querySelector('[data-badge="t.g:dot"]')
+    }
+
+    expect(show('•')).not.toBeNull() // a badge that draws shows up beside the notes badge
+    expect(container.querySelector('[data-badge="notes"]')).not.toBeNull()
+    expect(show(null)).toBeNull() // the empty 16px span used to eat the gap between text and badges
+    expect(container.querySelector('[data-badge="notes"]')).not.toBeNull()
+
+    root.unmount()
+    container.remove()
+  })
+
   it('turning a plugin off removes everything it added and calls deactivate', async () => {
     const off = vi.fn()
     const handler = vi.fn()
