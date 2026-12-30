@@ -6,6 +6,7 @@ import {
 } from '../state/doc'
 import { clearSearch, runSearch, stepSearch, useSearch } from '../state/search'
 import { dismissToast, ui, useUi } from '../state/ui'
+import { useRegistry } from '../plugins/host'
 import { buildCommands, fitCurrent } from './commands'
 import { expandToLevel } from '../state/doc'
 
@@ -218,6 +219,7 @@ export interface ContextState {
 export function ContextMenu({ state, onClose }: { state: ContextState | null; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const doc = useDoc((s) => s.doc)
+  const pluginMenu = useRegistry((s) => s.nodeMenu)
   const [pos, setPos] = useState({ x: 0, y: 0 })
   useEffect(() => {
     if (!state) return
@@ -271,6 +273,8 @@ export function ContextMenu({ state, onClose }: { state: ContextState | null; on
           {item('Duplicate', duplicateSelection, { hint: `${modKey} D` })}
           {item('Link to another node…', () => setConnectFrom(node.id))}
           {sep('b')}
+          {pluginMenu.map((p) => item(p.title, () => p.run(node.id)))}
+          {pluginMenu.length > 0 && sep('bp')}
           {item('Delete', deleteSelection, { hint: 'Del', danger: true, disabled: node.id === doc.root })}
         </>
       ) : (

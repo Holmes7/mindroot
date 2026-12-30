@@ -8,7 +8,7 @@ import { createFromOutline, refreshLibrary } from '../state/library'
 import { flushSave, pauseSaves, saveListeners } from '../state/persist'
 import { askConfirm, askPrompt, goTo, toast, ui } from '../state/ui'
 import type { Command } from '../ui/commands'
-import type { AppEvent, Disposable, ExporterSpec, ImporterSpec, NewMapAction, NetRequest, NetResponse, Plugin, PluginContext, PluginManifest, SettingsPanel, StatusItem } from './types'
+import type { AppEvent, Disposable, ExporterSpec, ImporterSpec, NewMapAction, NetRequest, NetResponse, NodeMenuItem, Plugin, PluginContext, PluginManifest, SettingsPanel, StatusItem } from './types'
 
 export interface PluginRecord {
   manifest: PluginManifest
@@ -28,10 +28,12 @@ interface RegistryState {
   exporters: Contributed<ExporterSpec>[]
   /** Buttons that plugins add to the "new map" area of the dashboard. */
   newMap: Contributed<NewMapAction>[]
+  /** Items that plugins add to the context menu of an idea. */
+  nodeMenu: Contributed<NodeMenuItem>[]
   ready: boolean
 }
 
-export const useRegistry = create<RegistryState>(() => ({ plugins: [], commands: [], status: [], panels: [], importers: [], exporters: [], newMap: [], ready: false }))
+export const useRegistry = create<RegistryState>(() => ({ plugins: [], commands: [], status: [], panels: [], importers: [], exporters: [], newMap: [], nodeMenu: [], ready: false }))
 const set = useRegistry.setState
 
 interface Loaded {
@@ -182,6 +184,13 @@ function createContext(plugin: Plugin, l: Loaded, isBuiltin: boolean): PluginCon
         const entry = { ...action, id: `${pid}:${action.id}`, pluginId: pid, run: () => void Promise.resolve(action.run()).catch((e) => toast(`${m.name}: ${e instanceof Error ? e.message : e}`, 'error')) }
         set((s) => ({ newMap: [...s.newMap.filter((x) => x.id !== entry.id), entry] }))
         return track(l, { dispose: () => set((s) => ({ newMap: s.newMap.filter((x) => x.id !== entry.id) })) })
+      },
+    },
+    nodeMenu: {
+      register(item) {
+        const entry = { ...item, id: `${pid}:${item.id}`, pluginId: pid, run: (nodeId: string) => void Promise.resolve(item.run(nodeId)).catch((e) => toast(`${m.name}: ${e instanceof Error ? e.message : e}`, 'error')) }
+        set((s) => ({ nodeMenu: [...s.nodeMenu.filter((x) => x.id !== entry.id), entry] }))
+        return track(l, { dispose: () => set((s) => ({ nodeMenu: s.nodeMenu.filter((x) => x.id !== entry.id) })) })
       },
     },
     docs: {

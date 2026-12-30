@@ -12,7 +12,7 @@ function plugin(id: string, activate: (ctx: PluginContext) => void | Promise<voi
 
 beforeEach(() => {
   localStorage.clear()
-  useRegistry.setState({ plugins: [], commands: [], status: [], panels: [], importers: [], exporters: [], ready: false })
+  useRegistry.setState({ plugins: [], commands: [], status: [], panels: [], importers: [], exporters: [], newMap: [], nodeMenu: [], ready: false })
 })
 
 describe('plugin host', () => {
@@ -39,6 +39,24 @@ describe('plugin host', () => {
     expect(cmd.group).toBe('T.ONE')
     cmd.run()
     expect(run).toHaveBeenCalled()
+  })
+
+  it('collects node context-menu items and runs them with the node id', async () => {
+    const run = vi.fn()
+    await startPlugins([
+      {
+        builtin: true,
+        plugin: plugin('t.menu', (ctx) => {
+          ctx.nodeMenu.register({ id: 'mark', title: 'Mark for recall', run })
+        }),
+      },
+    ])
+    const r = useRegistry.getState()
+    expect(r.nodeMenu.map((i) => i.id)).toEqual(['t.menu:mark'])
+    r.nodeMenu[0]!.run('n1')
+    expect(run).toHaveBeenCalledWith('n1')
+    await setPluginEnabled('t.menu', false)
+    expect(useRegistry.getState().nodeMenu).toHaveLength(0)
   })
 
   it('turning a plugin off removes everything it added and calls deactivate', async () => {
@@ -291,9 +309,9 @@ describe('plugin API v2', () => {
     expect(ctx.docs.selection()).toEqual([d.root])
   })
 
-  it('manifest accepts api 1, 2 and 3, refuses others, and keeps net and secrets permissions', () => {
-    for (const api of [1, 2, 3]) expect(validateManifest({ id: 'a.b', name: 'x', version: '1', api })).toMatchObject({ id: 'a.b' })
-    expect(validateManifest({ id: 'a.b', name: 'x', version: '1', api: 4 })).toMatch(/API/)
+  it('manifest accepts api 1 to 4, refuses others, and keeps net and secrets permissions', () => {
+    for (const api of [1, 2, 3, 4]) expect(validateManifest({ id: 'a.b', name: 'x', version: '1', api })).toMatchObject({ id: 'a.b' })
+    expect(validateManifest({ id: 'a.b', name: 'x', version: '1', api: 5 })).toMatch(/API/)
     expect(validateManifest({ id: 'a.b', name: 'x', version: '1', permissions: ['native', 'net', 'secrets', 'root'] })).toMatchObject({
       permissions: ['native', 'net', 'secrets'],
     })

@@ -34,7 +34,7 @@ export interface NetResponse {
 }
 
 /**
- * The Mindroot plugin API (version 3; version 1 and 2 plugins still load).
+ * The Mindroot plugin API (version 4; version 1, 2 and 3 plugins still load).
  *
  * A plugin is an object with a manifest and an `activate(ctx)` function. Everything a plugin
  * adds (commands, status chips, settings panels, event listeners) is registered through `ctx`
@@ -43,9 +43,9 @@ export interface NetResponse {
  * Built-in plugins (like Git sync) use exactly this API. Plugins installed in the plugins
  * folder get the same `ctx`.
  */
-export const PLUGIN_API_VERSION = 3
+export const PLUGIN_API_VERSION = 4
 /** Plugins written for these API versions still load (the API only grows). */
-export const SUPPORTED_API_VERSIONS: readonly number[] = [1, 2, 3]
+export const SUPPORTED_API_VERSIONS: readonly number[] = [1, 2, 3, 4]
 
 /** `native` = app Rust commands, `net` = HTTP requests, `secrets` = the secret store of the app. */
 export type PluginPermission = 'native' | 'net' | 'secrets'
@@ -127,6 +127,14 @@ export interface NewMapAction {
   run(): void | Promise<void>
 }
 
+/** (API 4) An item a plugin adds to the context menu of an idea (right-click on a node). */
+export interface NodeMenuItem {
+  /** Unique inside the plugin. */
+  id: string
+  title: string
+  run(nodeId: string): void | Promise<void>
+}
+
 export type AppEvent =
   /** All plugins are loaded. */
   | 'app:ready'
@@ -166,6 +174,8 @@ export interface PluginContext {
   }
   /** (API 3) Add a button to the "new map" area of the dashboard. */
   newMap: { register(action: NewMapAction): Disposable }
+  /** (API 4) Add items to the context menu of an idea. Removed when the plugin is turned off. */
+  nodeMenu: { register(item: NodeMenuItem): Disposable }
   docs: {
     /** Id of the map open in the editor, or null. */
     openId(): string | null
