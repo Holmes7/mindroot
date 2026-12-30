@@ -70,7 +70,7 @@ describe('plugin host', () => {
     expect(badgeW()).toBe(0)
     await startPlugins([{ builtin: true, plugin: plugin('t.bwid', (ctx) => void ctx.nodeBadges.register({ id: 'b', render: () => null, when: () => true })) }])
     layoutNow()
-    expect(badgeW()).toBe(22)
+    expect(badgeW()).toBe(30)
     await setPluginEnabled('t.bwid', false)
     layoutNow()
     expect(badgeW()).toBe(0)

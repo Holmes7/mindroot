@@ -146,7 +146,7 @@ export function measureNode(n: MindNode, depth: number, textOverride?: string, f
   const padX = n.shape === 'plain' ? Math.min(st.padX, 6) : st.padX
   const iconW = n.icon ? st.size + 8 : 0
   const badges = badgeCount(n) + extraBadges
-  const badgeW = badges ? badges * 18 + 4 : 0
+  const badgeW = badges ? badges * 18 + 12 : 0
   const raw = textOverride ?? n.text
   const text = raw === '' ? PLACEHOLDER : raw
   const wrapped = wrapText(text, font, st.maxText)
